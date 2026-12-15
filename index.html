@@ -6,7 +6,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
-  .ag-totr td{background:#F3E8E6 !important; font-weight:700; color:#3B0A0A; border-bottom:2px solid #0033A0 !important;}
+  .ag-totr td{background:#E7ECFA !important; font-weight:700; color:#001B57; border-bottom:2px solid #0033A0 !important;}
 
   :root{color-scheme:light;}
 
@@ -6118,7 +6118,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
       const ordA = {rem:0, rev:1, kp:2};
       const cols = [9,16,7,18,40,11,8,14,13,11,16,11,12,40,11,9,9,12,11,12];
       const det = (name, title, l)=>{ l = l.slice().sort((a,b)=>ordA[a.m.tipo]-ordA[b.m.tipo] || a.r.s.name.localeCompare(b.r.s.name) || a.r.p.localeCompare(b.r.p));
-        sheets.push({name, tab: name==='Todas'?'1F2937':'DA291C', rows:[[T(title,'title')],[T(note,'sub')],[],hdr, ...l.map(rowOf)], cols, heights:{0:24,3:32}, freeze:{r:4,c:3}, filter:`A4:T${4+Math.max(1,l.length)}`}); };
+        sheets.push({name, tab: name==='Todas'?'001B57':'0033A0', rows:[[T(title,'title')],[T(note,'sub')],[],hdr, ...l.map(rowOf)], cols, heights:{0:24,3:32}, freeze:{r:4,c:3}, filter:`A4:T${4+Math.max(1,l.length)}`}); };
       REGS.forEach(g=>det(g, `Regional ${g}: reversa e remanejamento das peças paradas (até ${dd(REF)})`, L.filter(x=>x.r.s.regional===g)));
       det('Todas', `Todas as regionais: reversa e remanejamento das peças paradas (até ${dd(REF)})`, L);
       { const C = {}; L.filter(x=>x.m.tipo==='rev').forEach(({r,m})=>{ const k = (r.s.cdl||'—')+'|'+r.p; const o = C[k] = C[k]||{cdl:r.s.cdl||'—', g:r.s.regional, p:r.p, q:0, lj:new Set()}; o.q += m.q; o.lj.add(r.s.name); });
@@ -7440,8 +7440,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
         .concat(filt.map(r=>[rgR,(r.s.cdl||'').split(' · ')[1]||'',r.s.code,r.s.name,SH(rgM),r.s.promotor||'',r.s.embaixador?'Sim':'',r.est,r.tr,r.sm,r.s30,r.dos==null?'sem venda':r.dos,r.need]));
       const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [8,8,8,38,16,12,11,9,9,10,10,10,14].map(w=>({wch:w}));
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, rgR);
-      const out = XLSX.write(wb, {bookType:'xlsx', type:'array'});
-      await xlDownload(`Envio_${rgR}_${SH(rgM).replace(/\s+/g,'_')}_${rgD}d.xlsx`, new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); };
+      await xlDownload(`Envio_${rgR}_${SH(rgM).replace(/\s+/g,'_')}_${rgD}d.xlsx`, await window.__xlFromWb(wb)); };
   }
 
 
@@ -9880,7 +9879,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
         rows.push(pre.concat(['Demanda'], x.plan.map(o=>n0(o.dem)))); rows.push(pre.map(()=>'').concat(['Estoque fim do mês'], x.plan.map(o=>o.s==null?'':n0(o.s)))); });
       rows.push([]); rows.push(['Regional','Venda média/sem','Forecast/sem','Estoque loja','Trânsito','CD','Estoque total','Cobertura (sem)','Modelos zerados nas lojas']);
       RR.forEach(({g,r})=>rows.push([g, Math.round(r.base*10)/10, Math.round(r.fc*10)/10, r.loja, r.tr, r.cd, r.S, r.cov===Infinity?'':Math.round(r.cov*10)/10, r.zer]));
-      saveCsv(`sop_claro_${REF}.csv`, csvOf(rows)); };
+      saveCsv(`sop_tim_${REF}.csv`, csvOf(rows)); };
   }
 
   // ---------------- CLUSTER POR MODELO × REGIONAL ----------------
@@ -10001,13 +10000,13 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
         const out = [['Modelo','Status do modelo','Loja','Código','CDL','Regional','UF','Promotor','Loja fechada','Estoque loja','Trânsito','Venda no mês','Situação']];
         ps.forEach(p=>lojas().forEach(s=>{ if(!(s.allowed_products||[]).includes(p)) return; const x = info(s,p);
           out.push([sh(p), PHASE_OUT_PRODUCTS.has(p)?'Phase out':'Em linha', s.name, s.code, s.cdl||'', s.regional, s.uf||'', s.promotor||'', s.fechada?'Sim':'Não', x.e, x.t, x.v, x.e>0?'Com estoque':(x.t>0?'Zerada · trânsito':'Zerada')]); }));
-        saveCsv(`cluster_claro_lista_${tag()}_${DATA.meta.reference_date}.csv`, '﻿'+out.map(a=>a.map(q).join(';')).join('\n')); };
+        saveCsv(`cluster_tim_lista_${tag()}_${DATA.meta.reference_date}.csv`, '﻿'+out.map(a=>a.map(q).join(';')).join('\n')); };
       document.getElementById('clu-exp-mat').onclick = ()=>{ const ps = expSel.value ? [expSel.value] : allP;
         const out = [['Loja','Código','CDL','Regional','UF','Promotor','Loja fechada'].concat(ps.flatMap(p=>[sh(p)+' · cluster', sh(p)+' · estoque loja'])).concat(['Modelos no cluster'])];
         lojas().forEach(s=>{ const cl = ps.filter(p=>(s.allowed_products||[]).includes(p)); if(expSel.value && !cl.length) return;
           out.push([s.name, s.code, s.cdl||'', s.regional, s.uf||'', s.promotor||'', s.fechada?'Sim':'Não'].concat(ps.flatMap(p=>{ const c = (s.allowed_products||[]).includes(p); return [c?'Sim':'Não', c?info(s,p).e:'']; })).concat([cl.length])); });
         out.push([]); out.push(['Total lojas no cluster','','','','','',''].concat(ps.flatMap(p=>[lojas().filter(s=>(s.allowed_products||[]).includes(p)).length, ''])));
-        saveCsv(`cluster_claro_matriz_${tag()}_${DATA.meta.reference_date}.csv`, '﻿'+out.map(a=>a.map(q).join(';')).join('\n')); };
+        saveCsv(`cluster_tim_matriz_${tag()}_${DATA.meta.reference_date}.csv`, '﻿'+out.map(a=>a.map(q).join(';')).join('\n')); };
     }
     document.getElementById('clu-csv').onclick = ()=>{
       const q = v=>{ const t = String(v==null?'':v); return /[;"\n]/.test(t) ? '"'+t.replace(/"/g,'""')+'"' : t; };
@@ -10015,7 +10014,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
       M.forEach(x=>out.push([sh(x.p)].concat(regs.flatMap(g=>[x.per[g].z, x.per[g].n]), [x.per._.z, x.per._.n])));
       out.push([]); out.push(['Lojas sem estoque: '+sh(cluSel)]); out.push(['Loja','Código','Regional','Trânsito','Venda no mês']);
       zer.forEach(r=>out.push([r.s.name, r.s.code, r.s.regional, r.trans, r.vm||0]));
-      saveCsv(`cluster_modelo_claro_${DATA.meta.reference_date}.csv`, out.map(a=>a.map(q).join(';')).join('\n')); };
+      saveCsv(`cluster_modelo_tim_${DATA.meta.reference_date}.csv`, out.map(a=>a.map(q).join(';')).join('\n')); };
   }
 
   // ---------------- EVOLUÇÃO DA RUPTURA (fotos de estoque) ----------------
@@ -10369,7 +10368,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
         const out = [['Loja','Código','Regional','UF','CDL','Modelo','Status','Estoque loja','Última venda','Dias sem venda','Com estoque desde','Venda 30d','Venda 60d','Venda 90d','Destino sugerido','Código destino','Venda 30d destino']];
         rows.forEach(r=>out.push([r.s.name, r.s.code, r.s.regional, r.s.uf||'', r.s.cdl||'', r.p, r.stLab, r.e, r.last||'nunca', r.dias==null?'':r.dias, r.since, r.v30, r.v60, r.v90, r.dest?r.dest.s.name:'', r.dest?r.dest.s.code:'', r.dest?r.dest.v:'']));
         const q = v=>{ const t = String(v==null?'':v); return /[;"\n]/.test(t) ? '"'+t.replace(/"/g,'""')+'"' : t; };
-        saveCsv(`estoque_parado_claro_${DATA.meta.reference_date}.csv`, '﻿'+out.map(a=>a.map(q).join(';')).join('\n')); });
+        saveCsv(`estoque_parado_tim_${DATA.meta.reference_date}.csv`, '﻿'+out.map(a=>a.map(q).join(';')).join('\n')); });
     }
     const REF = DATA.meta.reference_date, REGS = ['SP','SE','S','NE','N','MW'];
     const dd = iso=>iso?iso.slice(8,10)+'/'+iso.slice(5,7):'—';
@@ -10545,7 +10544,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     const REF = DATA.meta.reference_date;
     const add = (iso,n)=>{ const d = new Date(iso+'T00:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
     const dBetween = (a,b)=>Math.round((new Date(b+'T00:00:00Z')-new Date(a+'T00:00:00Z'))/864e5);
-    const base = add(DATA.meta.stock_date || REF, 1); // data do arquivo de estoque
+    const base = DATA.meta.stock_date || REF; // data do arquivo de estoque (TIM: DT_REGISTRO = dia do arquivo)
     const normal = Math.max(0, Math.min(st.dias, dBetween(base, st.black)));
     const diaseq = st.useCresc ? normal + Math.max(0, st.dias-normal)*(1+st.cresc/100) : st.dias;
     const mods = (modsOv||st.mods).filter(p=>DATA.products.some(x=>x.product===p));
@@ -10771,8 +10770,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     add(cd,'Entrega x CD',[{wch:10},{wch:8}].concat(mods.flatMap(()=>Array(9).fill({wch:12}))));
     add(at,'Atendimento por loja',[{wch:8},{wch:8},{wch:5},{wch:9},{wch:40}].concat(mods.flatMap(()=>Array(4).fill({wch:11})),[{wch:10},{wch:22}]));
     add(dt,'Detalhe por loja',[{wch:8},{wch:5},{wch:9},{wch:40},{wch:9},{wch:8},{wch:8}].concat(mods.flatMap(()=>Array(10).fill({wch:11}))));
-    const buf = XLSX.write(wb, {bookType:'xlsx', type:'array'});
-    await saveBlob(`Sugestao_Abastecimento_TIM_${mode==='cd'?'CD_':mode==='lojas'?'lojas_':''}${R.base}.xlsx`, new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    await saveBlob(`Sugestao_Abastecimento_TIM_${mode==='cd'?'CD_':mode==='lojas'?'lojas_':''}${R.base}.xlsx`, await window.__xlFromWb(wb));
   }
 
   // ---------------- PARTICIPAÇÃO POR REGIONAL (share) ----------------
@@ -12593,6 +12591,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     const out = [];
     DATA.stores.filter(s=>(!regionalFilter || s.regional===regionalFilter) && embOk(s)).forEach(s=>{
       (s.fora_cluster||[]).forEach(f=>{
+        if(/BUDS|TWS|FONE|KIT FOTO/i.test(f.product||'')) return;
         if(modelFilter && f.product!==modelFilter) return;
         // destino sugerido: lojas do mesmo CDL com o modelo no cluster e sem estoque dele, maior venda média primeiro
         const destinos = DATA.stores.filter(d=>d.code!==s.code && d.cdl===s.cdl && !d.fechada && d.allowed_products.includes(f.product))
@@ -12704,8 +12703,8 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
       + (L2.length ? `<tr class="sd-tot"><td class="l">Total · ${fmtInt(new Set(L2.map(x=>x.s.code)).size)} lojas</td><td></td><td class="e"></td><td class="gs l">${fmtInt(L2.length)} linhas</td><td class="gs"></td><td class="gs">${fmtInt(L2.reduce((a,x)=>a+x.f.estoque,0))}</td><td class="gs e">${fmtInt(L2.reduce((a,x)=>a+x.f.transito,0))}</td><td class="gw">${fmtInt(L2.reduce((a,x)=>a+x.v.v30,0))}</td><td class="gw">${fmtInt(L2.reduce((a,x)=>a+x.v.v90,0))}</td><td class="gw"></td><td class="gw e"></td><td class="gd l">＋${fmtInt(mq(L2,'inc'))} · →${fmtInt(mq(L2,'rem'))} · ↩${fmtInt(mq(L2,'rev'))} · ⛔${fmtInt(mq(L2,'bar'))}</td></tr>`
         : '<tr><td colspan="12" class="clz-empty">Nenhuma loja com modelo fora do cluster nesta seleção.</td></tr>') + '</tbody>';
     // ---- revisar o cluster ----
-    const inc = (window.CLU_AUTO||[]).filter(o=>(!regionalFilter || o.s.regional===regionalFilter) && embOk(o.s) && (!modelFilter || o.p===modelFilter)).map(o=>{ const v = vOf(o.s.code,o.p), pr = (o.s.products||[]).find(y=>y.product===o.p)||{}; return {s:o.s, f:{product:o.p, estoque:pr.estoque||0}, v}; });
-    const tirar = []; DATA.stores.forEach(st=>{ if(st.fechada || (regionalFilter && st.regional!==regionalFilter) || !embOk(st)) return; (st.allowed_products||[]).forEach(p=>{ if(PHASE_OUT_PRODUCTS.has(p) || (modelFilter && p!==modelFilter)) return; const v = vOf(st.code,p), o = (st.products||[]).find(y=>y.product===p)||{};
+    const inc = (window.CLU_AUTO||[]).filter(o=>!/BUDS|TWS|FONE|KIT FOTO/i.test(o.p||'') && (!regionalFilter || o.s.regional===regionalFilter) && embOk(o.s) && (!modelFilter || o.p===modelFilter)).map(o=>{ const v = vOf(o.s.code,o.p), pr = (o.s.products||[]).find(y=>y.product===o.p)||{}; return {s:o.s, f:{product:o.p, estoque:pr.estoque||0}, v}; });
+    const tirar = []; DATA.stores.forEach(st=>{ if(st.fechada || (regionalFilter && st.regional!==regionalFilter) || !embOk(st)) return; (st.allowed_products||[]).forEach(p=>{ if(PHASE_OUT_PRODUCTS.has(p) || /BUDS|TWS|FONE|KIT FOTO/i.test(p||'') || (modelFilter && p!==modelFilter)) return; const v = vOf(st.code,p), o = (st.products||[]).find(y=>y.product===p)||{};
       if(v.v90===0 && (o.estoque||0)>0 && giro(st.regional,p)>=1) tirar.push({s:st, p, e:o.estoque||0, g:giro(st.regional,p), last:v.last}); }); });
     tirar.sort((a,b)=>b.e-a.e);
     const rv = document.getElementById('fc-rev');
@@ -12758,7 +12757,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
       const rowOf = ({x,m})=>[T(x.s.regional||'','txtc'),T(AC[m.t],AS[m.t]),Nn(m.q),T(x.s.name,'txtb'),T(x.s.code,'txtc'),T(x.s.cdl||'','txtc'),T(prm(x.s),'txtc'),T(x.s.embaixador?'Sim':'Não','txtc'),T(sit(x),'txtc'),T(sh(x.f.product)+(PHASE_OUT_PRODUCTS.has(x.f.product)?' (phase out)':''),'txtb'),T(x.f.cores.map(c=>c.color+' '+(c.estoque+c.transito)).join(', ')),Nn(x.f.estoque),Nn(x.f.transito),Nn(x.v.v30),Nn(x.v.v90),T(x.v.last?dd(x.v.last):'Nunca vendeu',x.v.last?'txtc':'bad'),Nn(Math.round(giro(x.s.regional,x.f.product)*10)/10),
         T(m.t==='rem'?m.to.name:m.t==='rev'?'CD '+(x.s.cdl||''):'','txtb'),T(m.t==='rem'?m.to.code:'','txtc'),T(m.t==='rem'?(m.cdl?'Sim':'Não'):'','txtc'),m.t==='rem'?Nn(m.v):T(''),m.t==='rem'?Nn(m.have):T('')];
       const O = {inc:0, bar:1, rem:2, rev:3}, cols = [9,18,6,40,10,14,13,11,13,18,22,10,9,9,9,12,14,40,11,9,11,12];
-      const det = (name, title, l)=>{ l = l.slice().sort((a,b)=>O[a.m.t]-O[b.m.t] || a.x.s.name.localeCompare(b.x.s.name)); sheets.push({name, tab:name==='Todas'?'1F2937':'DA291C', rows:[[T(title,'title')],[T(note,'sub')],[],hdr,...l.map(rowOf)], cols, heights:{0:24,3:32}, freeze:{r:4,c:3}, filter:`A4:V${4+Math.max(1,l.length)}`}); };
+      const det = (name, title, l)=>{ l = l.slice().sort((a,b)=>O[a.m.t]-O[b.m.t] || a.x.s.name.localeCompare(b.x.s.name)); sheets.push({name, tab:name==='Todas'?'001B57':'0033A0', rows:[[T(title,'title')],[T(note,'sub')],[],hdr,...l.map(rowOf)], cols, heights:{0:24,3:32}, freeze:{r:4,c:3}, filter:`A4:V${4+Math.max(1,l.length)}`}); };
       REGS.forEach(g=>det(g, `Regional ${g}: modelos fora do cluster — o que fazer (até ${dd(REF)})`, L.filter(o=>o.x.s.regional===g)));
       det('Todas', `Todas as regionais: modelos fora do cluster — o que fazer (até ${dd(REF)})`, L);
       { const rows = [[T('Ajuste de cluster sugerido para a base de lojas da TIM','title')],[T('Incluir (Y): loja marcada N vende o modelo (últimos 30 dias); o painel já trata como Y. Avaliar tirar (N): modelo no cluster, com estoque, sem venda há 90 dias e regional girando 1+ un./loja/mês.','sub')],[],
@@ -13125,7 +13124,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
           dAfter===null?'':Math.round(dAfter)]);
       });
       const txt = csvOf(L);
-      saveCsv('necessidade_reposicao_jovi_claro.csv', txt);
+      saveCsv('necessidade_reposicao_jovi_tim.csv', txt);
     };
 
     /* ---- inputs por modelo ---- */
@@ -13581,6 +13580,32 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u), 60000); return 'ok';
   }
   // gera .xlsx com estilos (OOXML escrito à mão + JSZip). sheets: [{name, cols:[larguras], rows:[[{v,s}|null]], merges:['A1:C1'], freeze:{r,c}, filter:'A3:K40', tab:'0033A0'}]
+  window.__xlFromWb = async function(wb){
+    const sheets = wb.SheetNames.map((nm,si)=>{ const ws = wb.Sheets[nm]; if(!ws || !ws['!ref']) return {name:nm, tab:si?'0033A0':'001B57', rows:[]};
+      const R = XLSX.utils.decode_range(ws['!ref']), nc = R.e.c+1, raw = [];
+      for(let r=0;r<=R.e.r;r++){ const row=[]; for(let c=0;c<nc;c++){ const x = ws[XLSX.utils.encode_cell({r,c})]; if(!x){ row.push(null); continue; }
+          let v = x.v; if(x.t==='d') v = x.w || (v instanceof Date ? v.toISOString().slice(0,10) : String(v));
+          else if(x.t==='n' && x.z && /[dy]/i.test(String(x.z)) && !/%/.test(String(x.z))) v = x.w || XLSX.SSF.format(x.z, x.v);
+          row.push({v, f:x.f||null, pc: x.t==='n' && /%/.test(String(x.z||''))}); } raw.push(row); }
+      const ne = r=>r.filter(c=>c && c.v!=null && c.v!=='').length;
+      let hd = raw.findIndex(r=>ne(r)>=Math.max(2, Math.ceil(nc*0.5)) && r.every(c=>!c || c.v==null || c.v==='' || typeof c.v==='string'));
+      if(hd<0) hd = 0;
+      const rows = raw.map((r,ri)=>r.map(c=>{ if(!c) return null;
+        if(ri<hd) return ne(r)>=2 ? {v:c.v, s:'hd2'} : {v:c.v, s: ri===0?'title':'sub'};
+        if(ri===hd) return {v:c.v, s:'hd'};
+        const first = r.find(y=>y && typeof y.v==='string' && y.v!=='');
+        const tot = first && /^(total|tot\.?|total geral|brasil)\b/i.test(first.v.trim());
+        const isN = typeof c.v==='number';
+        const s = isN ? (c.pc ? (tot?'tpct':'pct') : (Number.isInteger(c.v)||c.f ? (tot?'tnum':'num') : (tot?'tdec':'dec'))) : (tot?'ttxt':'txt');
+        return c.f ? {v:c.v, f:c.f, s} : {v:c.v, s}; }));
+      const cols = (ws['!cols']||[]).length ? Array.from({length:nc},(_,i)=>{ const w=(ws['!cols'][i]||{}); return w.wch||w.width||12; })
+        : Array.from({length:nc},(_,i)=>Math.min(45, Math.max(8, ...raw.slice(hd).map(r=>r[i]&&r[i].v!=null?String(r[i].v).length+2:0))));
+      const merges = (ws['!merges']||[]).map(m=>XLSX.utils.encode_range(m));
+      const lastR = raw.length, ec = XLSX.utils.encode_col(nc-1);
+      return {name:nm, tab: si?'0033A0':'001B57', rows, cols, merges, heights:{[hd]:30}, freeze:{r:hd+1, c:0}, filter: lastR>hd+1 && !merges.length ? `A${hd+1}:${ec}${lastR}` : null};
+    });
+    return xlBuild(sheets);
+  };
   async function xlBuild(sheets){
     const JSZip = await xlLoadZip(); const z = new JSZip();
     const esc = v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -13870,7 +13895,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
   function bvTemplate(){
     const T = bvLoadTargets();
     const aoa = [['BRANCH', ...BV_MODELS.map(([,m])=>m)], ...BV_BRANCHES.map(b=>[b, ...BV_MODELS.map(([,m])=>+((T[b]||{})[m])||0)])];
-    const nome = `meta_branch_claro_${bvMonthKey()}.xlsx`;
+    const nome = `meta_branch_tim_${bvMonthKey()}.xlsx`;
     if(window.XLSX && XLSX.write){
       const ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = [{wch:10}, ...BV_MODELS.map(()=>({wch:11}))];
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'META');
@@ -14300,7 +14325,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     c.querySelectorAll('td,th').forEach(td=>{ td.textContent = td.innerText.replace(/\s+/g,' ').trim(); });
     const ws = XLSX.utils.table_to_sheet(c, {raw:false});
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Visão por branch');
-    saveBlob(`visao_branch_tim_${DATA.meta.reference_date}.xlsx`, new Blob([XLSX.write(wb,{bookType:'xlsx', type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    window.__xlFromWb(wb).then(b=>saveBlob(`visao_branch_tim_${DATA.meta.reference_date}.xlsx`, b));
   }
   (function(){ const x=document.getElementById('bv-xlsx'); if(x) x.addEventListener('click', bvXlsx); })();
 
@@ -14365,7 +14390,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     REGS.forEach(g=>{ const L = st.filter(s=>RK(s)===g).sort((a,b)=>a.name.localeCompare(b.name)); if(!L.length) return;
       const ws = XLSX.utils.aoa_to_sheet([H, ...L.map(lin)]); ws['!cols'] = [{wch:8},{wch:34},{wch:14},{wch:5},{wch:9},{wch:9},{wch:10},{wch:13}].concat(H.slice(8).map(()=>({wch:13})));
       XLSX.utils.book_append_sheet(wb, ws, g); });
-    saveBlob(`estoque_por_regional_${byC?'claro':'jovi'}${regionalFilter?'_'+regionalFilter:''}${emClaroReg?'_'+emClaroReg:''}_${DATA.meta.stock_date||DATA.meta.reference_date}.xlsx`, new Blob([XLSX.write(wb, {bookType:'xlsx', type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    window.__xlFromWb(wb).then(b=>saveBlob(`estoque_por_regional_${byC?'tim':'jovi'}${regionalFilter?'_'+regionalFilter:''}${emClaroReg?'_'+emClaroReg:''}_${DATA.meta.stock_date||DATA.meta.reference_date}.xlsx`, b));
   }
   function emDoExport(){
     if(!emExport) return;
@@ -14385,7 +14410,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     XLSX.utils.book_append_sheet(wb, ws, 'Estoque por modelo');
     const nome = todos ? 'todos_modelos' : modelo.replace('JOVI ','').replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'');
     const reg = (regionalFilter ? '_'+regionalFilter : '') + (emClaroReg ? '_'+emClaroReg : '');
-    saveBlob(`estoque_${nome}${reg}_${DATA.meta.reference_date}.xlsx`, new Blob([XLSX.write(wb, {bookType:'xlsx', type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    window.__xlFromWb(wb).then(b=>saveBlob(`estoque_${nome}${reg}_${DATA.meta.reference_date}.xlsx`, b));
   }
   function renderEstoqueModelo(stores){
     const sel = document.getElementById('em-modelo');
@@ -14968,8 +14993,8 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
       const lj = stores.filter(s=>pl[s.code]).sort((a,b)=>(pl[b.code][M[M.length-1]]||0)-(pl[a.code][M[M.length-1]]||0));
       XLSX.utils.book_append_sheet(wb, sheet([header('Loja',['Código','Core','Regional']), ...lj.map(s=>[s.name, s.code, s.core?'Sim':'', s.regional||'', ...line(pl[s.code])])], pctIdx(4)), 'Lojas');
     }
-    const nome = `comparativo_meses_claro_${M.map(ym=>ym.replace('-','')).join('_')}${regionalFilter?'_'+regionalFilter:''}.xlsx`;
-    saveBlob(nome, new Blob([XLSX.write(wb,{bookType:'xlsx', type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    const nome = `comparativo_meses_tim_${M.map(ym=>ym.replace('-','')).join('_')}${regionalFilter?'_'+regionalFilter:''}.xlsx`;
+    window.__xlFromWb(wb).then(b=>saveBlob(nome, b));
     msg.textContent = `Excel com ${M.length} ${M.length===1?'mês':'meses'} gerado.`;
   }
   (function(){
@@ -15504,9 +15529,8 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
       const ws = XLSX.utils.aoa_to_sheet(S.aoa);
       ws['!merges'] = S.merges;
       ws['!cols'] = S.aoa[4].map((h,i)=>({wch: i===0?3 : i===1?7 : i===2?34 : 12}));
-      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ESTOQUE CLARO');
-      const buf = XLSX.write(wb, {bookType:'xlsx', type:'array'});
-      saveBlob(S.name, new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ESTOQUE TIM');
+      window.__xlFromWb(wb).then(b=>saveBlob(S.name, b));
     } else {
       saveCsv(S.name.replace('.xlsx','.csv'), csvOf(S.aoa.map(r=>r.map(v=>v==null?'':v))));
     }
@@ -16661,7 +16685,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     $('ec-note').textContent = `${ML(ym)}${ym===curYM?' até '+dd(REF):''} · venda do mês e estoque em loja ${ym===curYM?'de hoje':'no fim do mês ('+(lastSnap?dd(lastSnap):'sem base')+')'} · modelos em linha do cluster (phase out não entra; modelo que não é do cluster da loja aparece como "fora do cluster")`;
     $('ec-xls').onclick = ()=>{ const rows = [['Regional','Código','Loja','Promotor','Embaixador', ...PM.flatMap(p=>[nm(p)+' venda', nm(p)+' estoque']), 'Venda total','Estoque total']];
       REGS.forEach(g=>R.filter(r=>r.s.regional===g && F(r)).sort((a,b)=>b.tv-a.tv).forEach(r=>rows.push([g, r.s.code, r.s.name, r.s.promotor||'', r.s.embaixador?'Sim':'', ...r.c.flatMap(x=>x?[x.v, x.e==null?'':x.e]:['fora do cluster','']), r.tv, r.te])));
-      if(typeof XLSX!=='undefined'){ const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(rows); XLSX.utils.book_append_sheet(wb, ws, 'Lojas core'); saveBlob(`lojas_core_${ym}.xlsx`, new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})); } else saveCsv(`lojas_core_${ym}.csv`, csvOf(rows)); };
+      if(typeof XLSX!=='undefined'){ const wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(rows); XLSX.utils.book_append_sheet(wb, ws, 'Lojas core'); window.__xlFromWb(wb).then(b=>saveBlob(`lojas_core_${ym}.xlsx`, b)); } else saveCsv(`lojas_core_${ym}.csv`, csvOf(rows)); };
   }
   function renderEmbaixadores(stores){
     const embStores = stores.filter(s=>s.embaixador).sort((a,b)=>b.sales_30-a.sales_30);
