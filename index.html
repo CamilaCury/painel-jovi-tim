@@ -4832,7 +4832,9 @@ function buildClaroDashboard(rawLojas, rawSellout, rawEstoque, rawShare){
     }
 
     // per-product breakdown for this store (products from LOJAS Y/N columns, now incl. acessórios)
-    const products = [...m.allowed].map(p=>{
+    const alwArr = [...m.allowed]; /*FC_OK*/
+    const products = [...new Set([...alwArr, ...Object.keys(stockMap).filter(p=>stockMap[p] && ((stockMap[p].loja||0)>0 || (stockMap[p].transf||0)>0))])].map(p=>{
+      const fc = !alwArr.includes(p); // modelo fora do cluster com estoque/trânsito na loja: conta no estoque, não gera sugestão nem ruptura
       const pRecords = recordsAll.filter(r=>r.product===p);
       const pS30 = windowSum(pRecords, win30Start, REF);
       const pStock = stockMap[p] ? stockMap[p].loja : 0;
@@ -4842,7 +4844,7 @@ function buildClaroDashboard(rawLojas, rawSellout, rawEstoque, rawShare){
       const pAvg4 = Math.round(avgLastNMonths(pRecords,4)*100)/100;
       const pDisponivel = pStock + pTransf;
       const pNecessidade = pAvg4 + pMonthCur;
-      const pSugestao = PHASE_OUT_PRODUCTS.has(p) ? 0 : Math.max(0, Math.round(pNecessidade - pDisponivel));
+      const pSugestao = (PHASE_OUT_PRODUCTS.has(p) || fc) ? 0 : Math.max(0, Math.round(pNecessidade - pDisponivel));
       const pS4 = windowSum(pRecords, w4Start, w4End), pAvgDaily = pS4/30;
       const pDos = pAvgDaily>0 ? Math.round(((pStock+pTransf)/pAvgDaily)*10)/10 : null;
 
@@ -4861,7 +4863,7 @@ function buildClaroDashboard(rawLojas, rawSellout, rawEstoque, rawShare){
 
       return { product:p, sales_30:pS30, sales_4w:pS4, estoque:pStock, transferencia:pTransf, avg_4_meses:pAvg4,
         sales_month:pMonthCur, sales_month_prev_full:pMonthPrevFull,
-        sugestao_envio:pSugestao, dos:pDos, zerado: pStock<=0, is_accessory: ACCESSORY_PRODUCTS.has(p), colors };
+        sugestao_envio:pSugestao, dos:pDos, zerado: !fc && pStock<=0, fora_cluster: fc, is_accessory: ACCESSORY_PRODUCTS.has(p), colors };
     });
 
     stores.push({
@@ -8183,18 +8185,20 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     const isDv = p=> !/BUDS|TWS/i.test(p) && !((DATA.products.find(x=>x.product===p)||{}).is_accessory);
     const sh = p=>p.replace('JOVI ','').replace(' 5G','').replace(/ \d+GB$/,'');
     const all = (DATA.cdPivot||[]).filter(r=>!regionalFilter || r.jovi===regionalFilter);
-    const cent = [...new Set(all.map(r=>r.centro))];
-    const mods = [...new Set(all.flatMap(r=>Object.keys(r.byProduct||{}).filter(p=>isDv(p) && r.byProduct[p]>0)))].filter(p=>!modelFilter || p===modelFilter)
+    const stA = DATA.stores.filter(s=>!s.fechada && (!regionalFilter || s.regional===regionalFilter)); /*CDS_OK*/
+    const cent = [...new Set([...all.map(r=>r.centro), ...stA.map(s=>String(s.cdl||'').split(' ')[0]).filter(Boolean)])];
+    const stQ = (s,f)=>Object.entries(s.stock_all||{}).filter(([p])=>isDv(p) && (!modelFilter || p===modelFilter)).reduce((x,[,v])=>x+((v&&v[f])||0),0);
+    const mods = [...new Set([...all.flatMap(r=>Object.keys(r.byProduct||{}).filter(p=>isDv(p) && r.byProduct[p]>0)), ...stA.flatMap(s=>Object.entries(s.stock_all||{}).filter(([p,v])=>isDv(p) && v && ((v.loja||0)+(v.transf||0))>0).map(([p])=>p))])].filter(p=>!modelFilter || p===modelFilter)
       .sort((a,b)=>(PHASE_OUT_PRODUCTS.has(a)?1:0)-(PHASE_OUT_PRODUCTS.has(b)?1:0) || all.reduce((t,r)=>t+(r.byProduct[b]||0),0)-all.reduce((t,r)=>t+(r.byProduct[a]||0),0));
     const gName = g=>String(g||'').toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase()).replace('Ecommerce','E-commerce').replace('Pme','PME');
     const L = cent.map(c=>{ const rs = all.filter(r=>r.centro===c), r0 = rs.find(r=>r.grupo==='ESTOQUE PRINCIPAL') || rs[0];
-      const st = DATA.stores.filter(s=>!s.fechada && String(s.cdl||'').split(' ')[0]===c);
+      const st = stA.filter(s=>String(s.cdl||'').split(' ')[0]===c);
       const qq = (r,p)=>(r.byProduct||{})[p]||0, q = p=>rs.reduce((a,r)=>a+qq(r,p),0);
       const subs = rs.map(r=>({g:r.grupo, q:p=>qq(r,p), tot:mods.reduce((a,p)=>a+qq(r,p),0)})).filter(x=>x.tot>0).sort((x,y)=>(x.g==='ESTOQUE PRINCIPAL'?0:1)-(y.g==='ESTOQUE PRINCIPAL'?0:1) || y.tot-x.tot);
       const tot = mods.reduce((a,p)=>a+q(p),0), pri = (subs.find(x=>x.g==='ESTOQUE PRINCIPAL')||{tot:0}).tot;
-      const lj = st.reduce((a,s)=>a+(s.products||[]).filter(o=>isDv(o.product) && (!modelFilter || o.product===modelFilter)).reduce((x,o)=>x+(o.estoque||0),0),0);
-      const tr = st.reduce((a,s)=>a+(s.products||[]).filter(o=>isDv(o.product) && (!modelFilter || o.product===modelFilter)).reduce((x,o)=>x+(o.transferencia||0),0),0);
-      return {c, name:(r0||{}).sap||c, jovi:(r0||{}).jovi||'—', q, subs, tot, pri, lj, tr, n:st.length}; }).filter(o=>o.tot>0 || o.n>0).sort((a,b)=>b.tot-a.tot);
+      const lj = st.reduce((a,s)=>a+stQ(s,'loja'),0);
+      const tr = st.reduce((a,s)=>a+stQ(s,'transf'),0);
+      return {c, name:(r0||{}).sap||c, jovi:(r0||{}).jovi||((st[0]||{}).regional)||'—', q, subs, tot, pri, lj, tr, n:st.length}; }).filter(o=>o.tot>0 || o.n>0).sort((a,b)=>b.tot-a.tot);
     const T = L.reduce((a,o)=>({tot:a.tot+o.tot, pri:a.pri+o.pri, tr:a.tr+o.tr, lj:a.lj+o.lj, n:a.n+o.n}),{tot:0,pri:0,tr:0,lj:0,n:0});
     const G = {}; L.forEach(o=>o.subs.forEach(x=>{ G[x.g] = (G[x.g]||0)+x.tot; }));
     const em = '<em style="font-style:normal;font-size:13px;color:#4B5563;">un</em>';
@@ -9939,7 +9943,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     const dim = ym=>new Date(Date.UTC(+ym.slice(0,4), +ym.slice(5,7), 0)).getUTCDate();
     const mLab = ym=>MESN[+ym.slice(5,7)-1]+'/'+ym.slice(2,4);
     const PRE = new Set();
-    const prodsAll = DATA.products.filter(p=>!p.is_accessory && !PHASE_OUT_PRODUCTS.has(p.product)).map(p=>p.product);
+    const prodsAll = DATA.products.filter(p=>!p.is_accessory).map(p=>p.product); // S&OP: phase out entra (o estoque dele conta)
     const P = modelFilter ? prodsAll.filter(p=>p===modelFilter) : prodsAll;
     const REGS = ['SP','SE','S','NE','N','MW'], regScope = regionalFilter ? [regionalFilter] : REGS;
     const scopeKey = regionalFilter || '*';
