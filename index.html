@@ -10477,10 +10477,11 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
       else {
         const pctR = cur/meta, pctT = D/N, falta = Math.max(0, meta-cur), rest = N-D, need = rest ? falta/rest : 0, pace = cur/D;
         const fProd = r=>MODEL_TO_PRODUCT[r[2]]||r[2];
+        const mSame = (a,b)=>{ if(a.includes('Y21E')!==b.includes('Y21E')) return false; return a.startsWith(b)||b.startsWith(a); }; /*MM_OK*/
         const byM = M.rows.map(r=>{ const mt = regionalFilter ? (r.br[regionalFilter]||0) : Object.entries(r.br).filter(([k])=>k!=='ONLINE').reduce((b,[,v])=>b+v,0); const nk = norm(r.p);
-          let real = 0; if(FO) ((RAW_CLARO.fota||{}).rows||[]).forEach(f=>{ if(f[0].slice(0,7)!==ym || f[0]>REF) return; if(regionalFilter && f[1]!==regionalFilter) return; const fn = norm(fProd(f)); if(fn.startsWith(nk)||nk.startsWith(fn)) real += +f[3]||0; });
-          else (DATA.devSales||[]).forEach(z=>{ if(!stBy[z.k] || z.d.slice(0,7)!==ym || z.d>REF) return; const zn = norm(z.p); if(zn.startsWith(nk)||nk.startsWith(zn)) real += z.q; });
-          if(!FO) CH.forEach(z=>{ if(!chOk(z) || z.d.slice(0,7)!==ym) return; const zn = norm(z.p); if(zn.startsWith(nk)||nk.startsWith(zn)) real += +z.q||0; });
+          let real = 0; if(FO) ((RAW_CLARO.fota||{}).rows||[]).forEach(f=>{ if(f[0].slice(0,7)!==ym || f[0]>REF) return; if(regionalFilter && f[1]!==regionalFilter) return; const fn = norm(fProd(f)); if(mSame(fn,nk)) real += +f[3]||0; });
+          else (DATA.devSales||[]).forEach(z=>{ if(!stBy[z.k] || z.d.slice(0,7)!==ym || z.d>REF) return; const zn = norm(z.p); if(mSame(zn,nk)) real += z.q; });
+          if(!FO) CH.forEach(z=>{ if(!chOk(z) || z.d.slice(0,7)!==ym) return; const zn = norm(z.p); if(mSame(zn,nk)) real += +z.q||0; });
           return {p:r.p, mt, real}; }).filter(o=>o.mt>0 && (!modelFilter || norm(modelFilter).startsWith(norm(o.p)) || norm(o.p).startsWith(norm(modelFilter))));
         const st = pctR>=pctT ? ['ok','no ritmo da meta'] : pctR>=pctT*0.85 ? ['mid','um pouco abaixo do ritmo'] : ['bad','abaixo do ritmo da meta'];
         mh.innerHTML = `<div class="mt-box"><div class="mt-l"><small>Meta ${lab(y,mo)} · ${FO?'FOTA (ativações)':'sell-out todos os canais'}${scope?' · '+scope:''}</small>
@@ -10535,7 +10536,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
       g += `<text x="${x0}" y="${H-B+16}" font-size="11" fill="#4B5563" text-anchor="middle">${v.d}</text><text x="${x0}" y="${H-B+30}" font-size="9.5" fill="${we?'#0033A0':'#9CA3AF'}" text-anchor="middle" font-weight="${we?700:400}">${wdL[wd]}</text>`; });
     const xt = L + D*cw; g += `<line x1="${xt}" x2="${xt}" y1="${T-6}" y2="${H-B}" stroke="#6B7280" stroke-dasharray="4 3"/><text x="${xt+4}" y="${T+2}" font-size="10" fill="#6B7280">hoje</text>`;
     const logo = (document.querySelector('.brand-mark img')||{}).src || '';
-    const accC = dayC.slice(1,D+1).reduce((a,b)=>a+b,0), accK = vals.slice(0,D).reduce((a,v)=>a+(v.k||0),0);
+    const accC = dayC.slice(1,D+1).reduce((a,b)=>a+b,0), accK = (ddCmp==='meta' && meta) ? meta*D/N : vals.slice(0,D).reduce((a,v)=>a+(v.k||0),0); /*MM2_OK*/
     dh.innerHTML = `<div class="dd-h"><div><div class="panel-title">FOTA e sell-out dia a dia</div><div class="dd-lg"><span><i style="background:#0033A0"></i>FOTA ${lab(y,mo)}</span><span><i style="background:#001B57"></i>Sell-out ${lab(y,mo)} (todos os canais)</span><span><i style="background:#F7C3BD"></i>${cmpLab}${ddCmp==='mes'?' · '+(FO?'FOTA':'sell-out'):''}</span></div></div>
         ${logo?`<div class="dd-logo"><img src="${logo}" alt="TIM"></div>`:'<div class="dd-logo t">TIM</div>'}
         <div class="dd-c"><div class="sd-seg"><button type="button" data-c="mes" class="${ddCmp==='mes'?'on':''}">vs ${lab(py,pm)}</button><button type="button" data-c="meta" class="${ddCmp==='meta'?'on':''}">vs Meta</button></div>${ddCmp==='mes'?`<label><input type="checkbox" id="dd-al"${ddAlign?' checked':''}> mesmo dia da semana</label>`:''}</div></div>
