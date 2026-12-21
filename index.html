@@ -10415,7 +10415,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     const end = ()=>{ if(drag && drag.moved){ drag = null; renderTransfer(); } else drag = null; };
     svgEl.addEventListener('mouseup', end); svgEl.addEventListener('mouseleave', end);
   }
-  let rpMode = 'meta', ddCmp = 'meta', ddAlign = true, rpBase = 'fota';
+  let rpMode = 'ritmo' /*OV3_OK*/, ddCmp = 'meta', ddAlign = true, rpBase = 'fota';
   function renderResProj(){
     const host = document.getElementById('rp-row'); if(!host) return;
     const REF = rpBase==='fota' ? fRef(DATA.meta.reference_date) : DATA.meta.reference_date, y = +REF.slice(0,4), mo = +REF.slice(5,7), D = +REF.slice(8,10), N = new Date(Date.UTC(y,mo,0)).getUTCDate();
@@ -10455,7 +10455,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     const wOf = d=>(wdW[wdOf(d)]||1)*season[d];
     const sumW = Array.from({length:N},(_,i)=>wOf(i+1)).reduce((a,b)=>a+b,0)||1;
     const metaDay = d=>meta*wOf(d)/sumW, metaD = meta*D/N; // esperado = proporcional aos dias (mesma régua da Reunião e da aba Mês)
-    const proj = rpMode==='ritmo' ? projV(cur, D, N) : cur + (meta - metaD);
+    const proj = rpMode==='ritmo' ? projV(cur, D, N, ym) : cur + (meta - metaD);
     const f = v=>fmtInt(Math.round(v)), sg = v=>(v>0?'+':v<0?'−':'')+fmtInt(Math.abs(Math.round(v)));
     const pct = (a,b)=>{ if(!b) return '<span class="rp-v">—</span>'; const v = (a/b-1)*100; return `<span class="rp-v ${v>=0?'up':'dn'}">${v>=0?'+':'−'}${Math.abs(v).toFixed(1).replace('.',',')}%</span>`; };
     const un = (a,b)=>b?`<span class="rp-u ${a-b>=0?'up':'dn'}">${sg(a-b)} un</span>`:'';
@@ -10488,7 +10488,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
             <div class="mt-big"><b>${f(cur)}</b><i>de ${f(meta)} un</i><em class="${st[0]}">${(Math.round(pctR*1000)/10).toLocaleString('pt-BR')}% da meta</em></div>
             <div class="mt-bar"><i class="${st[0]}" style="width:${Math.min(100,pctR*100)}%"></i><u style="left:${pctT*100}%" title="esperado até hoje"></u></div>
             <div class="mt-sub"><span>Esperado até hoje (dia ${D} de ${N}): <b>${f(metaD)} un</b> · ${Math.round(metaD/meta*100)}% da meta</span><span class="mt-st ${st[0]}">${st[1]}</span></div></div>
-          <div class="mt-n"><div><small>Faltam</small><b>${f(falta)} <i>un</i></b><span>em ${rest} dias</span></div><div><small>Precisa por dia</small><b class="${need>pace?'dn':'up'}">${fmtInt(Math.ceil(need))} <i>un/dia</i></b><span>ritmo atual ${f(pace)} un/dia</span></div><div><small>Se manter o ritmo</small><b>${f(pace*N)} <i>un</i></b><span>${Math.round(pace*N/meta*100)}% da meta</span></div></div>
+          <div class="mt-n"><div><small>Faltam</small><b>${f(falta)} <i>un</i></b><span>em ${rest} dias</span></div><div><small>Precisa por dia</small><b class="${need>pace?'dn':'up'}">${fmtInt(Math.ceil(need))} <i>un/dia</i></b><span>ritmo atual ${f(pace)} un/dia</span></div><div><small>Projeção</small><b>${f(projV(cur,D,N,ym))} <i>un</i></b><span>${Math.round(projV(cur,D,N,ym)/meta*100)}% da meta · ritmo ajustado</span></div></div>
           ${!regionalFilter?(()=>{ const RGS = ['SP','SE','S','NE','N','MW']; const real = {}; RGS.forEach(g=>real[g]=0);
               if(FO) ((RAW_CLARO.fota||{}).rows||[]).forEach(r=>{ if(r[0].slice(0,7)!==ym || r[0]>REF || !mOk(MODEL_TO_PRODUCT[r[2]]||r[2])) return; if(real[r[1]]!=null) real[r[1]] += +r[3]||0; });
               else { (DATA.devSales||[]).forEach(z=>{ const st = stBy[z.k]; if(!st || !isDv(z.p) || !mOk(z.p) || z.d.slice(0,7)!==ym || z.d>REF) return; if(real[st.regional]!=null) real[st.regional] += z.q; }); CH.forEach(r=>{ if(!chOk(r) || r.d.slice(0,7)!==ym) return; if(real[r.rg]!=null) real[r.rg] += +r.q||0; }); }
@@ -10502,7 +10502,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
         <div class="rp-side"><div><small>vs ${lab(py,pm)} (dia 1 a ${D})</small><div>${pct(cur,prevD)} ${un(cur,prevD)}</div><span>${f(prevD)} un</span></div>
           <div><small>vs meta</small><div>${meta?pct(cur,metaD)+' '+un(cur,metaD):'<span class="rp-v">sem meta</span>'}</div><span>${meta?f(metaD)+' un de meta até hoje':'meta do mês não carregada'}</span></div></div></div></div>
       <div class="rp-box"><div class="rp-h">Projeção</div><div class="rp-g">
-        <div class="rp-main"><small>Projeção ${lab(y,mo)}</small><select id="rp-mode"><option value="meta"${rpMode==='meta'?' selected':''}>Resultado + meta dos dias que faltam</option><option value="ritmo"${rpMode==='ritmo'?' selected':''}>Ritmo atual</option></select><b>${f(proj)} <i>un</i></b><span>${rpMode==='ritmo'?`${f(cur/D)} un/dia × ${N} dias`:`resultado até hoje + meta dos ${N-D} dias que faltam`}</span></div>
+        <div class="rp-main"><small>Projeção ${lab(y,mo)}</small><select id="rp-mode"><option value="meta"${rpMode==='meta'?' selected':''}>Resultado + meta dos dias que faltam</option><option value="ritmo"${rpMode==='ritmo'?' selected':''}>Ritmo ajustado</option></select><b>${f(proj)} <i>un</i></b><span>${rpMode==='ritmo'?`ritmo ajustado por dia da semana, sazonalidade e feriados`:`resultado até hoje + meta dos ${N-D} dias que faltam`}</span></div>
         <div class="rp-side"><div><small>vs ${lab(py,pm)}</small><div>${pct(proj,prevFull)} ${un(proj,prevFull)}</div><span>${lab(py,pm)} fechou em ${f(prevFull)} un</span></div>
           <div><small>vs meta</small><div>${meta?pct(proj,meta)+' '+un(proj,meta):'<span class="rp-v">sem meta</span>'}</div><span>${meta?f(meta)+' un de meta do mês':''}</span></div></div></div></div>
       <div class="rp-box"><div class="rp-h">KPIs · sell-out total</div><div class="rp-g e">
@@ -17056,7 +17056,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     const cdAll = {}; allOpen.forEach(st=>{ const c = (st.cdl||'').split(' · ')[0]; const o = cdAll[c] || (cdAll[c] = {v:0, n:0}); o.v += v30s(st); o.n++; });
     const cdShareSel = (c, L)=>{ const A = cdAll[c]; if(!A || !A.n) return 0; const Ls = L.filter(st=>(st.cdl||'').split(' · ')[0]===c); if(A.v>0) return Ls.reduce((a,st)=>a+v30s(st),0)/A.v; return Ls.length/A.n; };
     const cdShare = {}; Object.keys(cdQ).forEach(c=>{ cdShare[c] = {}; ['MW','N','NE','S','SE','SP'].forEach(g=>{ cdShare[c][g] = cdShareSel(c, open.filter(st=>st.regional===g)); }); });
-    const cdOf = g=>Object.keys(cdQ).reduce((a,c)=>{ const sh = cdShare[c]||{}; return a + cdQ[c]*(g ? (sh[g]||0) : (regionalFilter ? (sh[regionalFilter]||0) : Object.values(sh).reduce((x,y)=>x+y,0))); },0);
+    const cdOf = g=>(DATA.cdPivot||[]).filter(r=>g ? r.jovi===g : (!regionalFilter || r.jovi===regionalFilter)).reduce((a,r)=>a+mods.reduce((b,p)=>b+((r.byProduct||{})[p]||0),0),0); /*OV2_OK*/
     const cdPriOf = g=>(DATA.cdPivot||[]).filter(r=>r.grupo==='ESTOQUE PRINCIPAL' && (!g || r.jovi===g)).reduce((a,r)=>a+mods.reduce((b,p)=>b+((r.byProduct||{})[p]||0),0),0);
     const nCd = g=>new Set((DATA.cdPivot||[]).filter(r=>(!g || r.jovi===g) && mods.some(p=>(r.byProduct||{})[p]>0)).map(r=>r.centro)).size;
     // ---- FOTA ----
@@ -17151,7 +17151,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     if(cur && D<N){ const xt = L+D*cw; g += `<line x1="${xt}" x2="${xt}" y1="${T-8}" y2="${H-B}" stroke="#6B7280" stroke-dasharray="4 3"/>`; }
     const cmpLab = ovfSt.cmp==='meta' ? `Meta ${ml(ym)}` : `${ml(cm)}${ovfSt.align?' (mesmo dia da semana)':''}`;
     const sd = ovfSt.sel && ovfSt.sel<=D ? ovfSt.sel : D, cc = cmpDay(sd), cmV = cc==null ? null : typeof cc==='object' ? cc.v : cc;
-    const acC = sum(dC0,1,sd), acK = (()=>{ let t = 0; for(let d=1; d<=sd; d++){ const v = cV(d); t += v||0; } return t; })();
+    const acC = sum(dC0,1,sd), acK = (ovfSt.cmp==='meta' && meta) ? meta*sd/N : (()=>{ let t = 0; for(let d=1; d<=sd; d++){ const v = cV(d); t += v||0; } return t; })();
     const ord = n=>`${Math.ceil(n/7)}ª ${WD[wdOf(isoD(sd))].toLowerCase()}`;
     const foot = `<div class="ovf-ft"><b>${ml(ym)} ${sd}</b> <small>${WD[wdOf(isoD(sd))]}</small><span><b>${ml(ym)}</b> ${f(dC0[sd])} un</span>
       ${ovfSt.cmp==='meta' ? `<span class="tg">Meta ${cmV==null?'—':f(cmV)} un ${cmV?`· <b class="${dC0[sd]>=cmV?'up':'dn'}">${pc(dC0[sd]/cmV-1)}</b>`:''}</span>`
@@ -17211,7 +17211,7 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     const MC = DEV.map(p=>{ let est = 0, tr = 0, s4 = 0, nst = 0, pairs = 0, zero = 0;
       open.forEach(s=>{ if(!rOk(s.regional)) return; const x = (s.products||[]).find(y=>y.product===p)||{}; est += x.estoque||0; tr += x.transferencia||0; s4 += v30p[s.code+'|'+p]||0;
         if((s.allowed_products||[]).includes(p)){ nst++; if(!PO.has(p)){ const st = stOf(s,p); if(st!=='woso' && st!=='nr'){ pairs++; if(st==='out') zero++; } } } });
-      const wh = (DATA.cdPivot||[]).reduce((a,r)=>{ const q = (r.byProduct||{})[p]||0; if(!q) return a; const sh = cdShare[r.centro]||{}; return a + q*(regionalFilter ? (sh[regionalFilter]||0) : Object.values(sh).reduce((x,y)=>x+y,0)); },0);
+      const wh = (DATA.cdPivot||[]).reduce((a,r)=>(!regionalFilter || r.jovi===regionalFilter) ? a+((r.byProduct||{})[p]||0) : a,0);
       const ft = FR.reduce((a,r)=>r[0]>=f30i && r[0]<=FATE && fP(r)===p && rOk(r[1]) ? a+(+r[3]||0) : a, 0);
       return {p, est, tr, s4, nst, pairs, zero, wh, ft, dl:dosT(est+tr,s4), dc:dosT(est+tr+wh,s4)}; })
       .filter(o=>o.est+o.tr+o.wh+o.ft+o.nst>0).sort((a,b)=>(b.ft-a.ft) || ((b.est+b.tr+b.wh)-(a.est+a.tr+a.wh)));
