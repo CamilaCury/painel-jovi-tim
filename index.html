@@ -3337,7 +3337,7 @@ body.ovf-on .header-trend-group, body.ovf-on #stockflow-kpis{display:none !impor
   <div class="view" id="view-embaixadores">
     <div class="emb-hero">
       <div><div class="soe-eyebrow">Programa Embaixador TIM</div>
-        <div class="soe-title">Embaixadores · desde <span id="emb-h-ini">12/11</span></div>
+        <div class="soe-title">Embaixadores · desde <span id="emb-h-ini">17/04</span></div>
         <div class="soe-sub" id="emb-ini-note"></div></div>
       <div class="emb-h-badge" id="emb-h-badge"></div>
     </div>
@@ -3370,7 +3370,7 @@ body.ovf-on .header-trend-group, body.ovf-on #stockflow-kpis{display:none !impor
     <div class="panel" style="margin-bottom:14px;">
       <div class="panel-head">
         <div class="panel-title">Vendas por loja/mês, pela configuração atual da loja</div>
-        <div class="panel-note">Peças vendidas (sell-out), em média por loja no mês — separado por embaixador + promotor, só embaixador, só promotor ou nenhum. Usa a configuração de hoje de cada loja aplicada aos últimos meses. <b>Os embaixadores começaram em 12/11</b>: nos meses anteriores, o grupo "com embaixador" mostra as mesmas lojas <i>antes</i> do programa — serve de base de comparação. <b>O último mês está em andamento</b> (parcial, só até a data mais recente de venda na base) — passe o mouse na barra pra ver o total de peças.</div>
+        <div class="panel-note">Peças vendidas (sell-out), em média por loja no mês — separado por embaixador + promotor, só embaixador, só promotor ou nenhum. Usa a configuração de hoje de cada loja aplicada aos últimos meses. <b>Os embaixadores começaram em 17/04</b>: nos meses anteriores, o grupo "com embaixador" mostra as mesmas lojas <i>antes</i> do programa — serve de base de comparação. <b>O último mês está em andamento</b> (parcial, só até a data mais recente de venda na base) — passe o mouse na barra pra ver o total de peças.</div>
       </div>
       <div class="chart-box-lg"><canvas id="chart-emb-setup-monthly"></canvas></div>
     </div>
@@ -16547,8 +16547,8 @@ function embTag(s){ return s&&s.embaixador ? '<span class="emb-tag" title="Loja 
     }
   });
 
-  // ---- embaixadores: antes × depois do início do programa (12/11) ----
-  const EMB_START = '2026-11-12';
+  // ---- embaixadores: antes × depois do início do programa (17/04) ----
+  const EMB_START = '2026-04-17';
   let embPerI = '', embPerF = '', embPerQ = 'ini';
   let chartEmbDaily = null, embMode = 'mes', embLjF = '', embLjSort = 'ganho', embClaroReg = '', embRegBy = 'claro';
   function renderEmbIni(){
